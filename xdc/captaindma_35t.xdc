@@ -155,9 +155,10 @@ set_false_path -hold \
 set_false_path -hold \
     -to [get_cells -hierarchical -filter {NAME =~ *dest_graysync_ff_reg* && IS_SEQUENTIAL == 1}]
 
-# Reset synchronizer within xpm_fifo_rst (xpm_cdc_sync_rst) — same rationale.
-set_false_path -hold \
-    -to [get_cells -hierarchical -filter {NAME =~ *arststages_ff_reg*     && IS_SEQUENTIAL == 1}]
+# Note: xpm_cdc_sync_rst reset synchronizer cells (arststages_ff_reg) are not
+# instantiated in this design — xpm_fifo_async uses no external reset path.
+# Hold analysis on those crossings is covered by the set_clock_groups -asynchronous
+# constraint above and by XPM's own built-in XDC rules (16 XPM XDC files loaded).
 
 #------------------------------------------------------------------------------
 # FT601 input/output delays — FTDI DS_FT600Q-FT601Q v1.06 table 4.2
