@@ -5,7 +5,7 @@
 //   0x00 .. 0x3F : Type 0 header   (DW idx  0..15)
 //   0x40 .. 0x47 : PM Cap          (DW idx 16..17)
 //   0x50 .. 0x5F : MSI Cap         (DW idx 20..23)
-//   0x70 .. 0xAB : PCIe Cap v2     (DW idx 28..42)
+//   0x60 .. 0x9B : PCIe Cap v2     (DW idx 24..38)
 //
 // Use USE_CAP_STUBS to swap the full capability modules for read-only
 // enumeration stubs during bring-up / testbench runs.
@@ -57,7 +57,7 @@ module pci_cfg_space #(
     assign hdr_sel  = (cfg_addr <= 6'd15);
     assign pm_sel   = (cfg_addr == 6'd16) || (cfg_addr == 6'd17);
     assign msi_sel  = (cfg_addr >= 6'd20) && (cfg_addr <= 6'd23);
-    assign pcie_sel = (cfg_addr >= 6'd28) && (cfg_addr <= 6'd42);
+    assign pcie_sel = (cfg_addr >= 6'd24) && (cfg_addr <= 6'd38);
     assign msix_sel = (cfg_addr >= 6'd44) && (cfg_addr <= 6'd46);  // 0xB0..0xB8
 
     logic [1:0] pm_idx;
@@ -66,7 +66,7 @@ module pci_cfg_space #(
     logic [1:0] msix_idx;
     assign pm_idx   = cfg_addr[0];             // 16->0, 17->1
     assign msi_idx  = cfg_addr - 6'd20;
-    assign pcie_idx = cfg_addr - 6'd28;
+    assign pcie_idx = cfg_addr - 6'd24;
     assign msix_idx = cfg_addr[1:0];           // 44->00, 45->01, 46->10
 
     logic [31:0] hdr_rdata, pm_rdata, msi_rdata, pcie_rdata, msix_rdata;
@@ -118,7 +118,7 @@ module pci_cfg_space #(
                 .cap_wdata  (cfg_wdata),
                 .cap_rdata  (pm_rdata)
             );
-            pci_cap_msi_stub #(.NEXT_PTR(8'h70), .MULTI_MSG_CAPABLE(3'd3)) u_msi (
+            pci_cap_msi_stub #(.NEXT_PTR(8'h60), .MULTI_MSG_CAPABLE(3'd3)) u_msi (
                 .cap_rd_en  (cfg_rd_en & msi_sel),
                 .cap_wr_en  (cfg_wr_en & msi_sel),
                 .cap_dw_idx (msi_idx),
@@ -152,7 +152,7 @@ module pci_cfg_space #(
                 .cap_rdata           (pm_rdata),
                 .current_power_state (pm_power_state)
             );
-            pci_cap_msi #(.NEXT_PTR(8'h70), .MULTI_MSG_CAPABLE(3'd3)) u_msi (
+            pci_cap_msi #(.NEXT_PTR(8'h60), .MULTI_MSG_CAPABLE(3'd3)) u_msi (
                 .clk              (clk),
                 .rst_n            (rst_n),
                 .cap_rd_en        (cfg_rd_en & msi_sel),
@@ -168,7 +168,7 @@ module pci_cfg_space #(
             );
             pci_cap_pcie #(
                 .NEXT_PTR       (8'hB0),   // → MSI-X at 0xB0
-                .MAX_LINK_SPEED (4'd3)     // Gen3 (8.0 GT/s)
+                .MAX_LINK_SPEED (4'd2)     // Gen2 (5.0 GT/s) — matches Artix-7 GTP max
             ) u_pcie (
                 .clk                   (clk),
                 .rst_n                 (rst_n),
