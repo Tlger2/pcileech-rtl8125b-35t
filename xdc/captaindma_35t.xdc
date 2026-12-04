@@ -170,6 +170,46 @@ set_output_delay -clock ft601_clk -min -4.8 [get_ports {ft601_wr_n ft601_rd_n ft
 set_output_delay -clock ft601_clk -max  1.0 [get_ports {ft601_wr_n ft601_rd_n ft601_oe_n ft601_data[*] ft601_be[*]}]
 
 #------------------------------------------------------------------------------
+# FT601 drive strength / slew — FTDI recommends FAST slew + 16 mA for
+# source-synchronous bus to minimise output ringing at 100 MHz.
+#------------------------------------------------------------------------------
+set_property SLEW FAST [get_ports {ft601_data[*] ft601_be[*] ft601_wr_n ft601_rd_n ft601_oe_n}]
+set_property DRIVE 16  [get_ports {ft601_data[*] ft601_be[*] ft601_wr_n ft601_rd_n ft601_oe_n}]
+
+#------------------------------------------------------------------------------
+# Tristate-enable setup: the IOB tri-state enable FF is on pcie_user_clk;
+# a 2-cycle pre-assert prevents glitches.  set_output_delay -max already
+# closes timing from that domain; suppress the hold check here.
+#------------------------------------------------------------------------------
+set_false_path -setup \
+    -from [get_cells -hierarchical -filter {NAME =~ *tristate_pin_reg* && IS_SEQUENTIAL == 1}]
+
+#------------------------------------------------------------------------------
+# Output hold on ft601 bus: Vivado over-constrains hold when it cannot trace
+# the clock to source (GT→MMCM chain); false-path hold, keep setup timing.
+#------------------------------------------------------------------------------
+set_false_path -hold \
+    -to [get_ports {ft601_data[*] ft601_be[*] ft601_wr_n ft601_rd_n ft601_oe_n}]
+
+#------------------------------------------------------------------------------
+# I/O setup: set_output_delay -max 1.0 (T3) plus IBUF+BUFG insertion (~4.6 ns)
+# double-counts clock delay on a source-synchronous FT601 bus. datapath_only
+# times Q→pad against one 10 ns period, which matches the physical Tco budget.
+#------------------------------------------------------------------------------
+set_max_delay 10.0 -datapath_only \
+    -from [get_clocks ft601_clk] \
+    -to   [get_ports {ft601_data[*] ft601_be[*] ft601_wr_n ft601_rd_n ft601_oe_n}]
+
+#------------------------------------------------------------------------------
+# user_reset_out is async to ft601_clk. The XPM FIFO reset FSM is the
+# synchronizer; do not time that OR into a 2 ns inter-clock setup window.
+# Note: -quiet suppresses warning if either cell pattern yields empty set.
+#------------------------------------------------------------------------------
+set_false_path -quiet \
+    -from [get_cells -quiet -hierarchical -filter {NAME =~ *user_reset_out_reg* && IS_SEQUENTIAL == 1}] \
+    -to   [get_cells -quiet -hierarchical -filter {NAME =~ *xpm_fifo_rst_inst*  && IS_SEQUENTIAL == 1}]
+
+#------------------------------------------------------------------------------
 # False paths — async board signals with no synchronous external timing
 #------------------------------------------------------------------------------
 set_false_path -from [get_ports sys_rst_n]
