@@ -13,7 +13,7 @@
 
 module rtl8125b_bar0_regs #(
     parameter int LINK_UP_DELAY_CYCLES = 32'd25_000_000,
-    parameter logic [47:0] MAC_ADDR    = 48'h00_E0_4C_12_34_56,
+    parameter logic [47:0] MAC_ADDR    = 48'h3B_7A_E5_4C_E0_00,
     parameter bit ENABLE_SHADOW = 1'b1
 ) (
     input  logic        clk,
