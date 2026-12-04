@@ -11,8 +11,8 @@
 //   Header Type          0x00
 //
 // BARs:
-//   BAR0 : 32-bit I/O port, 256-byte aperture (bit[0]=1 I/O type)
-//   BAR1 : disabled (independent BAR, not upper half of 64-bit pair)
+//   BAR0 : 32-bit memory, 64 KiB, non-prefetchable (bits[1:0]=00)
+//   BAR1 : disabled (not upper half of 64-bit pair)
 //   BAR2 : 32-bit non-prefetchable, 4 KiB
 //   BAR3..BAR5 : disabled
 //
@@ -25,7 +25,7 @@ module pci_type0_cfg_header #(
     parameter logic [23:0] CLASS_CODE       = 24'h020000,
     parameter logic [15:0] SUBSYS_VENDOR_ID = 16'h1043,       // ASUS retail SVID
     parameter logic [15:0] SUBSYS_ID        = 16'h87D3,       // ASUS retail SSID
-    parameter logic [31:0] BAR0_SIZE_MASK   = 32'hFFFF_FF00,  // 256-byte I/O port
+    parameter logic [31:0] BAR0_SIZE_MASK   = 32'hFFFF_0000,  // 64 KiB memory
     parameter logic [31:0] BAR1_SIZE_MASK   = 32'hFFFF_FFFF,
     parameter logic [31:0] BAR2_SIZE_MASK   = 32'hFFFF_F000,  // 4 KiB
     parameter logic [7:0]  CAP_PTR          = 8'h40
@@ -95,7 +95,7 @@ module pci_type0_cfg_header #(
     assign cmd_serr_en         = cmd_serr_en_q;
     assign cmd_intx_disable    = cmd_intx_disable_q;
 
-    assign bar0_base_64   = {32'h0, bar0_q & BAR0_SIZE_MASK};  // 32-bit I/O port; upper word always 0
+    assign bar0_base_64   = {32'h0, bar0_q & BAR0_SIZE_MASK};  // 32-bit memory BAR; upper word always 0
     assign bar2_base_32   = bar2_q & BAR2_SIZE_MASK;
     assign interrupt_line = interrupt_line_q;
 
@@ -139,7 +139,7 @@ module pci_type0_cfg_header #(
             6'd1:  cfg_rdata = {status_rd, command_rd};
             6'd2:  cfg_rdata = {CLASS_CODE, REVISION_ID};
             6'd3:  cfg_rdata = {8'h00, 8'h00, 8'h00, cache_line_size_q};
-            6'd4:  cfg_rdata = (bar0_q & BAR0_SIZE_MASK) | 32'h0000_0001;  // bit[0]=1: I/O space
+            6'd4:  cfg_rdata = bar0_q & BAR0_SIZE_MASK;                      // bits[1:0]=00: 32-bit memory
             6'd5:  cfg_rdata = 32'h0;  // BAR1 disabled (not upper half of 64-bit pair)
             6'd6:  cfg_rdata = (bar2_q & BAR2_SIZE_MASK) | 32'h0000_0000;
             6'd7:  cfg_rdata = 32'h0;

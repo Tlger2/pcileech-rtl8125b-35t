@@ -78,6 +78,13 @@ set_property PACKAGE_PIN E6   [get_ports {sys_clk_n}]
 set_property PACKAGE_PIN F6   [get_ports {sys_clk_p}]
 
 #------------------------------------------------------------------------------
+# GTP placement — IBUFDS_GTE2 refclk buffer and GTPE2_CHANNEL lane 0
+# XC7A35T FGG484: single GTP quad, only X0Y0 sites exist on this device.
+#------------------------------------------------------------------------------
+set_property LOC IBUFDS_GTE2_X0Y0 [get_cells u_refclk_ibuf]
+set_property LOC GTPE2_CHANNEL_X0Y0 [get_cells {u_pcie/inst/gt_top_i/pipe_wrapper_i/pipe_lane[0].gt_wrapper_i/gtp_channel.gtpe2_channel_i}]
+
+#------------------------------------------------------------------------------
 # IOSTANDARD — all single-ended FT601 and board signals at 3.3V LVCMOS
 #------------------------------------------------------------------------------
 set_property IOSTANDARD LVCMOS33 [get_ports {board_clk}]
@@ -110,6 +117,9 @@ create_clock -name ft601_clk   -period 10.000 [get_ports ft601_clk]
 # the GT transceiver and downstream MMCM.  Anchoring on the O pin lets
 # -include_generated_clocks traverse the full GT→MMCM→user_clk_out chain.
 create_clock -name pcie_refclk -period 10.000 [get_pins u_refclk_ibuf/O]
+# Generated user_clk from PCIe MMCM — CLKOUT3 is typical for 7-series PCIe IP.
+# If the IP version differs, re-derive the CLKOUT index from the MMCM config.
+create_generated_clock -name user_clk -source [get_ports pcie_refclk_p] -multiply_by 1 [get_pins u_pcie/inst/gt_top_i/pipe_wrapper_i/pipe_clock_int.pipe_clock_i/mmcm_i/CLKOUT3]
 
 # All three oscillator domains are independent — declare async across the board.
 # -include_generated_clocks on pcie_refclk now captures pcie_user_clk and pipe_clk

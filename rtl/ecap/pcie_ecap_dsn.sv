@@ -2,10 +2,13 @@
 // PCI Express Extended Capability — Device Serial Number (DSN).
 // ECAP ID 0x0003, version 1.  3 DWs (header + 2 data DWs), byte range 0x150..0x158.
 //
-// The 64-bit serial is derived from the RTL8125B default MAC address (00:E0:4C:12:34:56):
-//   DSN_LO = {MAC[23:0],  8'h00}  = 0x1234_5600
+// RTL8125B does NOT have an LTR capability; DSN is the last cap in the chain.
+// NEXT_CAP_OFFSET = 0x000 terminates the extended cap list.
+//
+// The 64-bit serial is derived from the RTL8125B MAC address (OUI 00:E0:4C = Realtek):
+//   DSN_LO = {MAC[23:0],  8'h00}  = 0xE57A_3B00
 //   DSN_HI = {8'h00, OUI[23:0]}   = 0x0000_E04C
-//   (OUI 00:E0:4C → MAC[47:24]=0x00_E0_4C → DSN_HI[23:0])
+//   (MAC[47:24] = 0x00_E0_4C = OUI → DSN_HI[23:0])
 //
 // Adjust MAC_ADDR to match whatever MAC you burned into rtl8125b_bar0_regs so the
 // DSN stays consistent with what the driver reads from BAR0 offset 0x00.
@@ -15,8 +18,8 @@
 // or use in a soft PCIe endpoint path.
 
 module pcie_ecap_dsn #(
-    parameter logic [11:0] NEXT_CAP_OFFSET = 12'h160,          // → LTR at 0x160
-    parameter logic [47:0] MAC_ADDR        = 48'h00_E0_4C_12_34_56
+    parameter logic [11:0] NEXT_CAP_OFFSET = 12'h000,          // end of ECAP chain
+    parameter logic [47:0] MAC_ADDR        = 48'h00_E0_4C_E5_7A_3B
 ) (
     // No clk/rst needed — entirely read-only constants.
     input  logic       cap_rd_en,

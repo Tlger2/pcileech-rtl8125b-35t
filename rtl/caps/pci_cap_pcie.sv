@@ -4,7 +4,7 @@
 
 module pci_cap_pcie #(
     parameter logic [7:0] NEXT_PTR        = 8'h00,
-    parameter logic [2:0] MAX_PAYLOAD_SUP = 3'd1,
+    parameter logic [2:0] MAX_PAYLOAD_SUP = 3'd0,
     parameter logic [3:0] MAX_LINK_SPEED  = 4'd2,
     parameter logic [5:0] MAX_LINK_WIDTH  = 6'd1,
     parameter logic [7:0] PORT_NUMBER     = 8'd0
@@ -40,7 +40,7 @@ module pci_cap_pcie #(
     assign cfg_no_snoop          = nosnoop_q;
 
     logic [31:0] device_cap;
-    assign device_cap = {29'h0, MAX_PAYLOAD_SUP};
+    assign device_cap = {16'h0, 1'b1, 12'h0, MAX_PAYLOAD_SUP};  // bit[15]=RBE, [2:0]=MPS
 
     logic [15:0] device_ctrl;
     assign device_ctrl = {
@@ -50,8 +50,13 @@ module pci_cap_pcie #(
 
     logic [31:0] link_cap;
     assign link_cap = {
-        PORT_NUMBER, 8'h0, 6'h0, 2'b00,
-        MAX_LINK_WIDTH[3:0], MAX_LINK_SPEED
+        PORT_NUMBER,    // [31:24] port number
+        6'h0,           // [23:18] cap bits (clk pwr mgmt, etc.)
+        3'b011,         // [17:15] L1 Exit Latency  (8us–64us)
+        3'b011,         // [14:12] L0s Exit Latency (512ns–1us)
+        2'b11,          // [11:10] ASPM Support: L0s + L1
+        MAX_LINK_WIDTH, // [9:4]  Max Link Width
+        MAX_LINK_SPEED  // [3:0]  Max Link Speed
     };
 
     logic [15:0] link_sts;

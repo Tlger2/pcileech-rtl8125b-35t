@@ -1,6 +1,6 @@
 // lang: SystemVerilog, file: pcie_ecap_aer.sv, target: Xilinx Artix-7 XC7A35T, Vivado 2026.1
 // PCI Express Extended Capability — Advanced Error Reporting (AER).
-// ECAP ID 0x0001, version 2.  11 DWs (header + 10 data DWs), byte range 0x100..0x128.
+// ECAP ID 0x0001, version 1.  11 DWs (header + 10 data DWs), byte range 0x100..0x128.
 //
 // RTL8125B baseline defaults:
 //   UncErrSev  = 32'h0006_2030  (completion timeout, ECRC, poisoned TLP, Unexpected Cpl fatal)
@@ -42,7 +42,7 @@ module pcie_ecap_aer #(
 );
     // ---- ECAP header (read-only) ----------------------------------------
     // [31:20] next cap offset  [19:16] cap version  [15:0] ECAP ID
-    localparam logic [31:0] ECAP_HEADER = {NEXT_CAP_OFFSET, 4'h2, 16'h0001};
+    localparam logic [31:0] ECAP_HEADER = {NEXT_CAP_OFFSET, 4'h1, 16'h0001};
 
     // ---- RW1C error status regs -----------------------------------------
     logic [31:0] uncerr_sts_q;   // 0x104  Uncorrectable Error Status

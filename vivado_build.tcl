@@ -91,9 +91,9 @@ if {[llength $ip_exists] == 0} {
     #   Class_Code   → removed (derived from Base_Class_Menu + Sub_Class_Interface_Menu)
     #   Max_Link_Width → removed (use Maximum_Link_Width only)
     set_property -dict [list \
-        CONFIG.Bar0_IO                  {true} \
-        CONFIG.Bar0_Scale               {Bytes} \
-        CONFIG.Bar0_Size                {256} \
+        CONFIG.Bar0_IO                  {false} \
+        CONFIG.Bar0_Scale               {Kilobytes} \
+        CONFIG.Bar0_Size                {64} \
         CONFIG.Bar0_64bit               {false} \
         CONFIG.Bar0_Prefetchable        {false} \
         CONFIG.Bar1_Enabled             {false} \
@@ -112,7 +112,7 @@ if {[llength $ip_exists] == 0} {
         CONFIG.Subsystem_ID             {87D3} \
         CONFIG.Base_Class_Menu          {Network_controller} \
         CONFIG.Sub_Class_Interface_Menu {Ethernet_controller} \
-        CONFIG.Link_Speed               {8.0_GT/s} \
+        CONFIG.Link_Speed               {5.0_GT/s} \
         CONFIG.Maximum_Link_Width       {X1} \
         CONFIG.Max_Payload_Size         {256_bytes} \
         CONFIG.Extended_Tag_Field       {false} \

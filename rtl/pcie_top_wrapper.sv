@@ -98,6 +98,12 @@ module pcie_top_wrapper (
     //   Link Width encoding: 000001=x1, 000010=x2 …
     logic [15:0] cfg_lstatus, cfg_dcommand;
 
+    // LTSSM state from pcie_7x_0 — wired out for ILA visibility.
+    // Encoding per Xilinx PG054 Table 3-7:
+    //   6'h00=DETECT_QUIET, 6'h01=DETECT_ACT, 6'h0D=L0, 6'h0E=L0S,
+    //   6'h10=L1_ENTRY, 6'h14=RECOVERY_RCVLOCK, 6'h1F=HOT_RESET, etc.
+    (* mark_debug = "true" *) wire [5:0] pl_ltssm_state;
+
     // --- cfg_mgmt interface (BME auto-enable) ---
     logic        mgmt_rd_en, mgmt_wr_en;
     logic [31:0] mgmt_wdata;
@@ -227,7 +233,10 @@ module pcie_top_wrapper (
         .pcie_drp_en                  (1'b0),
         .pcie_drp_we                  (1'b0),
         .pcie_drp_addr                (9'b0),
-        .pcie_drp_di                  (16'b0)
+        .pcie_drp_di                  (16'b0),
+
+        // LTSSM state — connected so ILA mark_debug captures it
+        .pl_ltssm_state               (pl_ltssm_state)
     );
 
     assign cfg_completer_id = {cfg_bus_number, cfg_device_number, cfg_function_number};
