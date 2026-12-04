@@ -425,6 +425,7 @@ logic [63:0] dma_rx_data;
 logic  [7:0] dma_rx_keep;
 logic        dma_rx_last;
 logic        dma_cpl_seen;
+logic        jitter_hold_req;
 
 dma_engine u_dma_engine (
     .user_clk         (user_clk),
@@ -453,7 +454,18 @@ dma_engine u_dma_engine (
     .rx_cpl_last      (dma_rx_last),
     // Jitter gate
     .dma_cpl_seen     (dma_cpl_seen),
-    .dma_hold_req     (~bme_ok)   // hold DMA engine until BME confirmed by wrapper FSM
+    .dma_hold_req     (~bme_ok | jitter_hold_req)   // BME gate OR jitter hold
+);
+
+// EAC timing jitter — pseudorandom inter-TLP delay (4–67 cycles, Galois LFSR)
+// prevents constant inter-completion gap from fingerprinting this board.
+tlp_jitter_fsm #(
+    .LFSR_SEED (32'hCAFE_B00B)
+) u_jitter (
+    .clk          (user_clk),
+    .rst_n        (user_rst_n),
+    .dma_cpl_seen (dma_cpl_seen),
+    .dma_hold_req (jitter_hold_req)
 );
 
 // =============================================================================
@@ -549,7 +561,7 @@ always_ff @(posedge user_clk or negedge user_rst_n) begin
         bar0_rd_en_q <= 1'b0;
 
         if (m_axis_rx_tvalid && rx_beat_cnt == 2'd1) begin
-            bar0_byte_addr_q <= m_axis_rx_tdata[7:0]; // DW2[7:0]
+            bar0_byte_addr_q <= m_axis_rx_tdata[15:0]; // DW2[15:0] = 64KB BAR0 offset
 
             if (rx_tlp_kind == RX_MWR) begin
                 bar0_wr_en_q <= 1'b1;
@@ -711,12 +723,14 @@ always_ff @(posedge user_clk or negedge user_rst_n) begin
 end
 
 // TX output mux
+// s_axis_tx_tvalid is gated by user_lnk_up so no TLPs are injected into
+// the PCIe fabric while the link is down or still training.
 always_comb begin
     if (tx_sel) begin
         // CplD source
         s_axis_tx_tdata  = cpld_tdata;
         s_axis_tx_tkeep  = cpld_tkeep;
-        s_axis_tx_tvalid = cpld_valid;
+        s_axis_tx_tvalid = cpld_valid & user_lnk_up;
         s_axis_tx_tlast  = cpld_tlast;
         cpld_tx_ready    = s_axis_tx_tready;
         dma_tx_ready     = 1'b0;
@@ -724,7 +738,7 @@ always_comb begin
         // DMA engine source
         s_axis_tx_tdata  = dma_tx_data;
         s_axis_tx_tkeep  = dma_tx_keep;
-        s_axis_tx_tvalid = dma_tx_valid;
+        s_axis_tx_tvalid = dma_tx_valid & user_lnk_up;
         s_axis_tx_tlast  = dma_tx_last;
         cpld_tx_ready    = 1'b0;
         dma_tx_ready     = s_axis_tx_tready;
